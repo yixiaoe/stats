@@ -52,6 +52,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     internal let supportRetryActivity = NSBackgroundActivityScheduler(identifier: "eu.exelban.Stats.supportRetry")
     
     internal var clickInNotification: Bool = false
+    internal var pendingURLs: [URL] = []
+    internal var lastURLOpen: Date? = nil
     
     internal var pauseState: Bool {
         Store.shared.bool(key: "pause", defaultValue: false)
@@ -79,7 +81,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         self.setup {
             modules.reversed().forEach{ $0.mount() }
             self.modulesMounted = true
-            self.showSettingsIfNoActiveWidgets()
+            // launched to open a deep link (e.g. desktop widget click): show only what was requested
+            let launchedForURL = (aNotification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool) == false
+            if !launchedForURL && self.pendingURLs.isEmpty {
+                self.showSettingsIfNoActiveWidgets()
+            }
+            self.handlePendingURLs()
         }
         self.defaultValues()
         self.icon()
@@ -126,7 +133,52 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         NotificationCenter.default.removeObserver(self)
     }
     
+    // Deep links, used by the desktop widgets:
+    //   exelban-stats://module/<name>  - shows the module popup (CPU, GPU, RAM, Disk, Network, ...)
+    //   exelban-stats://dashboard      - opens the Dashboard
+    func application(_ application: NSApplication, open urls: [URL]) {
+        self.lastURLOpen = Date()
+        guard self.modulesMounted else {
+            self.pendingURLs.append(contentsOf: urls)
+            return
+        }
+        urls.forEach { self.handleURL($0) }
+    }
+
+    internal func handlePendingURLs() {
+        let urls = self.pendingURLs
+        self.pendingURLs = []
+        urls.forEach { self.handleURL($0) }
+    }
+
+    private func handleURL(_ url: URL) {
+        guard url.scheme?.lowercased() == "exelban-stats" else { return }
+        let host = url.host?.lowercased() ?? ""
+        let path = url.pathComponents.filter { $0 != "/" }
+        debug("open url: \(url.absoluteString)")
+
+        if host == "module", let name = path.first?.lowercased() {
+            let aliases: [String: String] = ["net": "network"]
+            let target = aliases[name] ?? name
+            guard let module = modules.first(where: { $0.name.lowercased() == target }) else {
+                self.ensureSettingsWindow().open(module: "Dashboard")
+                return
+            }
+            NSApp.activate(ignoringOtherApps: true)
+            if !module.showDetachedPopup() {
+                self.ensureSettingsWindow().open(module: module.name)
+            }
+        } else if host == "settings" {
+            self.ensureSettingsWindow().open(module: path.first ?? "Settings")
+        } else {
+            self.ensureSettingsWindow().open(module: "Dashboard")
+        }
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if let ts = self.lastURLOpen, Date().timeIntervalSince(ts) < 2 {
+            return false
+        }
         if self.clickInNotification {
             self.clickInNotification = false
             return true

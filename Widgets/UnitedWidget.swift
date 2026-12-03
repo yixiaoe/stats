@@ -110,7 +110,10 @@ public struct UnitedWidget: Widget {
                     LazyVGrid(columns: self.columns, alignment: .leading, spacing: 12) {
                         ForEach(values.indices, id: \.self) { index in
                             let item = values[index]
-                            CircularGaugeView(title: item.0, progress: item.1, color: item.2)
+                            // each gauge opens its own module; the rest of the card falls back to the widgetURL (Dashboard)
+                            Link(destination: URL(string: "exelban-stats://module/\(item.0)")!) {
+                                CircularGaugeView(title: item.0, progress: item.1, color: item.2)
+                            }
                         }
                         ForEach(values.count..<4, id: \.self) { _ in
                             Color.clear
@@ -119,6 +122,7 @@ public struct UnitedWidget: Widget {
                     }
                 }
             }
+            .widgetURL(URL(string: "exelban-stats://dashboard"))
             .containerBackground(for: .widget) {
                 Color.clear
             }

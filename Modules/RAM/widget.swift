@@ -129,6 +129,7 @@ public struct RAMWidget: Widget {
                     Text("No data")
                 }
             }
+            .widgetURL(URL(string: "exelban-stats://module/RAM"))
             .containerBackground(for: .widget) {
                 Color.clear
             }

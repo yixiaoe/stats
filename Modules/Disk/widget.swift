@@ -107,6 +107,7 @@ public struct DiskWidget: Widget {
                     Text("No data")
                 }
             }
+            .widgetURL(URL(string: "exelban-stats://module/Disk"))
             .containerBackground(for: .widget) {
                 Color.clear
             }

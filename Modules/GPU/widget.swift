@@ -110,6 +110,7 @@ public struct GPUWidget: Widget {
                     Text("No data")
                 }
             }
+            .widgetURL(URL(string: "exelban-stats://module/GPU"))
             .containerBackground(for: .widget) {
                 Color.clear
             }

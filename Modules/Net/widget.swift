@@ -129,6 +129,7 @@ public struct NetworkWidget: Widget {
                     Text("No data")
                 }
             }
+            .widgetURL(URL(string: "exelban-stats://module/Network"))
             .containerBackground(for: .widget) {
                 Color.clear
             }

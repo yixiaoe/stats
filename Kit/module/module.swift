@@ -382,6 +382,44 @@ open class Module {
         }
     }
     
+    // Opens the module popup as a standalone, pinned window next to the mouse cursor.
+    // Used when the app is asked to show a module from outside the menu bar (e.g. a desktop widget click),
+    // so it doesn't depend on the menu bar item being visible. Returns false if the module has no popup to show.
+    @discardableResult
+    public func showDetachedPopup() -> Bool {
+        guard self.available, self.enabled, self.popupView != nil else { return false }
+
+        if self.popup?.isVisible != true, let view = self.popupView as? PopupWrapper {
+            view.prepareForDisplay()
+        }
+        if self.popup == nil {
+            self.popup = PopupWindow(title: self.config.name, module: self.moduleType, view: self.popupView, visibilityCallback: self.popupVisibilityCallback)
+        }
+        guard let popup = self.popup else { return false }
+
+        if !popup.isVisible {
+            popup.contentView?.invalidateIntrinsicContentSize()
+            let size = popup.contentView?.intrinsicContentSize ?? popup.frame.size
+            let mouse = NSEvent.mouseLocation
+            let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
+            var origin = NSPoint(x: mouse.x + 12, y: mouse.y - size.height / 2)
+            if let frame = screen?.visibleFrame {
+                if origin.x + size.width > frame.maxX { origin.x = mouse.x - size.width - 12 }
+                origin.x = min(max(origin.x, frame.minX + 3), frame.maxX - size.width - 3)
+                origin.y = min(max(origin.y, frame.minY + 3), frame.maxY - size.height - 3)
+            }
+            popup.openedBy = nil
+            popup.show(at: origin)
+        } else {
+            popup.orderFrontRegardless()
+            popup.makeKey()
+        }
+        // keep it open until closed explicitly (same as a popup that was dragged away from the menu bar)
+        popup.locked = true
+
+        return true
+    }
+
     @objc private func listenForModuleToggle(_ notification: Notification) {
         if let name = notification.userInfo?["module"] as? String {
             if name == self.config.name {

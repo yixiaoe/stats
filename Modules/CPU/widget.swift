@@ -109,6 +109,7 @@ public struct CPUWidget: Widget {
                     Text("No data")
                 }
             }
+            .widgetURL(URL(string: "exelban-stats://module/CPU"))
             .containerBackground(for: .widget) {
                 Color.clear
             }
