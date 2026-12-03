@@ -62,6 +62,6 @@
 		</dict>
 	</array>
 	<key>TeamId</key>
-	<string>RP2S87B72W</string>
+	<string>$(DEVELOPMENT_TEAM)</string>
 </dict>
 </plist>
